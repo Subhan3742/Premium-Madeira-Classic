@@ -54,7 +54,7 @@ export function AdminShell({ children }: { children: React.ReactNode }) {
           <div className="flex items-center gap-8">
             <Link
               href="/admin/dashboard"
-              aria-label="Premium Madeira Classic dashboard"
+              aria-label="MN Furniture dashboard"
               className="transition-opacity hover:opacity-80"
             >
               <Logo variant="horizontal" tone="dark" size="sm" />

@@ -28,6 +28,34 @@ export default function HomePage() {
   const [loggingOut, setLoggingOut] = React.useState(false);
   const resultsRef = React.useRef<HTMLElement>(null);
   const [menuOpen, setMenuOpen] = React.useState(false);
+  const [suggestions, setSuggestions] = React.useState<
+    { id: string; serialNumber: string; productName: string }[]
+  >([]);
+  const [showSuggestions, setShowSuggestions] = React.useState(false);
+  const [activeIndex, setActiveIndex] = React.useState(-1);
+
+  // Debounced serial number suggestions
+  React.useEffect(() => {
+    const q = serialNumber.trim();
+    if (!q) return;
+    const controller = new AbortController();
+    const t = setTimeout(async () => {
+      try {
+        const res = await fetch(
+          `/api/products/suggest?q=${encodeURIComponent(q)}`,
+          { signal: controller.signal }
+        );
+        if (!res.ok) return;
+        const data = await res.json();
+        setSuggestions(data.suggestions || []);
+        setActiveIndex(-1);
+      } catch {}
+    }, 200);
+    return () => {
+      clearTimeout(t);
+      controller.abort();
+    };
+  }, [serialNumber]);
 
   async function handleLogout() {
     setLoggingOut(true);
@@ -36,10 +64,11 @@ export default function HomePage() {
     router.refresh();
   }
 
-  async function handleSearch(e: React.FormEvent) {
-    e.preventDefault();
-    const trimmed = serialNumber.trim();
+  async function handleSearch(e?: React.FormEvent, value?: string) {
+    e?.preventDefault();
+    const trimmed = (value ?? serialNumber).trim();
     if (!trimmed) return;
+    setShowSuggestions(false);
 
     setLoading(true);
     setProduct(null);
@@ -84,7 +113,7 @@ export default function HomePage() {
       {/* Header */}
       <header className="fixed top-0 left-0 right-0 z-50 border-b border-white/10 bg-black/30 backdrop-blur-xl">
         <div className="mx-auto flex h-14 max-w-6xl items-center justify-between px-4 sm:h-16 sm:px-6">
-          <Link href="/" aria-label="Premium Madeira Classic home" className="drop-shadow-sm">
+          <Link href="/" aria-label="MN Furniture home" className="drop-shadow-sm">
             <Logo variant="horizontal" tone="light" size="sm" className="sm:hidden" />
             <Logo variant="horizontal" tone="light" size="md" className="hidden sm:flex" />
           </Link>
@@ -204,7 +233,7 @@ export default function HomePage() {
             transition={{ duration: 0.7, delay: 0.2, ease: [0.22, 1, 0.36, 1] }}
           >
             Enter a serial number to confirm the product is a genuine
-            Premium Madeira Classic piece and view its registered details.
+            MN Furniture piece and view its registered details.
           </motion.p>
 
           <motion.div
@@ -234,7 +263,33 @@ export default function HomePage() {
                 <input
                   placeholder="Enter serial number..."
                   value={serialNumber}
-                  onChange={(e) => setSerialNumber(e.target.value)}
+                  autoComplete="off"
+                  role="combobox"
+                  aria-expanded={showSuggestions && suggestions.length > 0}
+                  aria-controls="serial-suggestions"
+                  onChange={(e) => {
+                    setSerialNumber(e.target.value);
+                    setShowSuggestions(true);
+                  }}
+                  onFocus={() => setShowSuggestions(true)}
+                  onBlur={() => setTimeout(() => setShowSuggestions(false), 150)}
+                  onKeyDown={(e) => {
+                    if (!showSuggestions || suggestions.length === 0) return;
+                    if (e.key === "ArrowDown") {
+                      e.preventDefault();
+                      setActiveIndex((i) => (i + 1) % suggestions.length);
+                    } else if (e.key === "ArrowUp") {
+                      e.preventDefault();
+                      setActiveIndex((i) => (i <= 0 ? suggestions.length - 1 : i - 1));
+                    } else if (e.key === "Enter" && activeIndex >= 0) {
+                      e.preventDefault();
+                      const s = suggestions[activeIndex];
+                      setSerialNumber(s.serialNumber);
+                      handleSearch(undefined, s.serialNumber);
+                    } else if (e.key === "Escape") {
+                      setShowSuggestions(false);
+                    }
+                  }}
                   className="h-14 w-0 min-w-0 flex-1 bg-transparent px-3 text-base text-stone-800 placeholder:text-stone-400 focus:outline-none sm:h-16 sm:px-4 sm:text-lg dark:text-stone-100 dark:placeholder:text-stone-500"
                 />
                 <button
@@ -249,6 +304,38 @@ export default function HomePage() {
                   )}
                 </button>
               </div>
+
+              {showSuggestions && serialNumber.trim() && suggestions.length > 0 && (
+                <ul
+                  id="serial-suggestions"
+                  role="listbox"
+                  className="absolute left-0 right-0 top-full z-30 mt-2 max-h-72 overflow-y-auto rounded-xl border border-stone-200/80 bg-white py-1 text-left shadow-xl dark:border-stone-700/60 dark:bg-stone-900"
+                >
+                  {suggestions.map((s, i) => (
+                    <li
+                      key={s.id}
+                      role="option"
+                      aria-selected={i === activeIndex}
+                      onMouseDown={(e) => {
+                        e.preventDefault();
+                        setSerialNumber(s.serialNumber);
+                        handleSearch(undefined, s.serialNumber);
+                      }}
+                      onMouseEnter={() => setActiveIndex(i)}
+                      className={`flex cursor-pointer items-center justify-between gap-3 px-4 py-2.5 ${
+                        i === activeIndex ? "bg-stone-100 dark:bg-stone-800" : ""
+                      }`}
+                    >
+                      <span className="font-mono text-sm text-stone-800 dark:text-stone-100">
+                        {s.serialNumber}
+                      </span>
+                      <span className="truncate text-xs text-stone-500 dark:text-stone-400">
+                        {s.productName}
+                      </span>
+                    </li>
+                  ))}
+                </ul>
+              )}
             </form>
           </motion.div>
 
@@ -465,7 +552,7 @@ export default function HomePage() {
         <div className="mx-auto flex max-w-6xl flex-col items-center gap-2 px-4 py-6 text-center sm:flex-row sm:justify-between sm:px-6 sm:py-8 sm:text-left">
           <Logo variant="horizontal" tone="dark" size="sm" className="opacity-80" />
           <span className="text-xs text-stone-300 dark:text-stone-600">
-            &copy; {new Date().getFullYear()} Premium Madeira Classic. All rights reserved.
+            &copy; {new Date().getFullYear()} MN Furniture. All rights reserved.
           </span>
         </div>
       </footer>

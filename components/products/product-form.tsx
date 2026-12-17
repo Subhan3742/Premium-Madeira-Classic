@@ -26,11 +26,35 @@ export function ProductForm({ product }: ProductFormProps) {
 
   const isEditing = !!product;
 
+  const [categories, setCategories] = React.useState<string[]>(CATEGORIES);
+  const [category, setCategory] = React.useState(product?.category || "");
+  const [addingCategory, setAddingCategory] = React.useState(false);
+  const [newCategory, setNewCategory] = React.useState("");
+
+  React.useEffect(() => {
+    fetch("/api/products/categories")
+      .then((r) => (r.ok ? r.json() : null))
+      .then((d) => d?.categories && setCategories(d.categories))
+      .catch(() => {});
+  }, []);
+
   // Keep a legacy category selectable so editing doesn't silently drop it
   const categoryOptions =
-    product?.category && !CATEGORIES.includes(product.category)
-      ? [product.category, ...CATEGORIES]
-      : CATEGORIES;
+    category && !categories.includes(category)
+      ? [category, ...categories]
+      : categories;
+
+  function confirmNewCategory() {
+    const name = newCategory.trim();
+    if (!name) return;
+    const existing = categoryOptions.find(
+      (c) => c.toLowerCase() === name.toLowerCase()
+    );
+    if (!existing) setCategories((prev) => [name, ...prev]);
+    setCategory(existing || name);
+    setNewCategory("");
+    setAddingCategory(false);
+  }
 
   function handleImageSelect(file: File) {
     setImageFile(file);
@@ -46,6 +70,10 @@ export function ProductForm({ product }: ProductFormProps) {
 
   async function handleSubmit(e: React.FormEvent<HTMLFormElement>) {
     e.preventDefault();
+    if (!category) {
+      toast({ title: "Error", description: "Please select or add a category", variant: "destructive" });
+      return;
+    }
     setLoading(true);
 
     try {
@@ -53,7 +81,7 @@ export function ProductForm({ product }: ProductFormProps) {
       const data = {
         serialNumber: formData.get("serialNumber") as string,
         productName: formData.get("productName") as string,
-        category: formData.get("category") as string,
+        category: category,
       };
 
       const url = isEditing ? `/api/products/${product.id}` : "/api/products";
@@ -145,17 +173,52 @@ export function ProductForm({ product }: ProductFormProps) {
               </div>
               <div className="space-y-2">
                 <Label htmlFor="category">Category</Label>
-                <Select
-                  id="category"
-                  name="category"
-                  defaultValue={product?.category || ""}
-                  required
-                >
-                  <option value="" disabled>Select category</option>
-                  {categoryOptions.map((cat) => (
-                    <option key={cat} value={cat}>{cat}</option>
-                  ))}
-                </Select>
+                {addingCategory ? (
+                  <div className="flex gap-2">
+                    <Input
+                      id="category"
+                      autoFocus
+                      placeholder="New category name"
+                      value={newCategory}
+                      maxLength={100}
+                      onChange={(e) => setNewCategory(e.target.value)}
+                      onKeyDown={(e) => {
+                        if (e.key === "Enter") {
+                          e.preventDefault();
+                          confirmNewCategory();
+                        } else if (e.key === "Escape") {
+                          setAddingCategory(false);
+                        }
+                      }}
+                    />
+                    <Button type="button" onClick={confirmNewCategory} disabled={!newCategory.trim()}>
+                      Add
+                    </Button>
+                    <Button type="button" variant="outline" onClick={() => setAddingCategory(false)}>
+                      Cancel
+                    </Button>
+                  </div>
+                ) : (
+                  <Select
+                    id="category"
+                    name="category"
+                    value={category}
+                    onChange={(e) => {
+                      if (e.target.value === "__new__") {
+                        setAddingCategory(true);
+                      } else {
+                        setCategory(e.target.value);
+                      }
+                    }}
+                    required
+                  >
+                    <option value="" disabled>Select category</option>
+                    {categoryOptions.map((cat) => (
+                      <option key={cat} value={cat}>{cat}</option>
+                    ))}
+                    <option value="__new__">+ Add new category…</option>
+                  </Select>
+                )}
               </div>
             </div>
 

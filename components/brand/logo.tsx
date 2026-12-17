@@ -83,11 +83,11 @@ export function Logo({
       <div className={cn("flex flex-col items-center text-center", inkClass[tone], className)}>
         <LogoMark tone={tone} className={markPx} />
         <span className={cn("mt-3 font-serif font-medium leading-none tracking-wide", namePx)}>
-          Premium Madeira
+          MN
         </span>
         <span className="mt-2 flex items-center gap-2.5 text-[10px] font-semibold uppercase tracking-[0.45em] text-warm-accent-light">
           <span className="h-px w-6 bg-gradient-to-r from-transparent to-warm-accent-light/80" />
-          Classic
+          Furniture
           <span className="h-px w-6 bg-gradient-to-l from-transparent to-warm-accent-light/80" />
         </span>
       </div>
@@ -105,10 +105,10 @@ export function Logo({
       <LogoMark tone={tone} className={markPx} />
       <div className="flex flex-col leading-none">
         <span className={cn("font-serif font-medium tracking-wide", namePx)}>
-          Premium Madeira
+          MN
         </span>
         <span className={cn("mt-1 font-semibold uppercase text-warm-accent-light", subPx)}>
-          Classic
+          Furniture
         </span>
       </div>
     </div>

@@ -20,8 +20,8 @@ const brandSerif = Cormorant_Garamond({
 });
 
 export const metadata: Metadata = {
-  title: "Premium Madeira Classic",
-  description: "Premium Madeira Classic — product verification by serial number",
+  title: "MN Furniture",
+  description: "MN Furniture — product verification by serial number",
 };
 
 export default function RootLayout({ children }: LayoutProps<"/">) {

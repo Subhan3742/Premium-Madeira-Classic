@@ -24,6 +24,14 @@ export default function ProductsPage() {
   const [page, setPage] = React.useState(1);
   const [search, setSearch] = React.useState("");
   const [category, setCategory] = React.useState("");
+  const [categories, setCategories] = React.useState<string[]>(CATEGORIES);
+
+  React.useEffect(() => {
+    fetch("/api/products/categories")
+      .then((r) => (r.ok ? r.json() : null))
+      .then((d) => d?.categories && setCategories(d.categories))
+      .catch(() => {});
+  }, []);
   const [deleteProduct, setDeleteProduct] = React.useState<Product | null>(null);
   const [deleting, setDeleting] = React.useState(false);
 
@@ -134,7 +142,7 @@ export default function ProductsPage() {
               }}
             >
               <option value="">All Categories</option>
-              {CATEGORIES.map((c) => (
+              {categories.map((c) => (
                 <option key={c} value={c}>{c}</option>
               ))}
             </Select>
